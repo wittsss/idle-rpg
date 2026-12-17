@@ -17,7 +17,8 @@ fights while you're away, in chunky, hand-painted-style 3D scenes.
 - **World event:** a *Starfall Surge* every 5 minutes (first one 45s in): 60 seconds of double XP, double loot and falling stars that also hit enemies.
 - **Offline progress:** close the game and your hero keeps working, up to 8 hours.
 - **Bags and gold:** sell everything you gather.
-- **Hero sheet:** rename your hero, see stats and equipment slots (press *Hero* in the top bar).
+- **Gear sets:** each combat zone drops its own 8-piece set (Gravewarden, Thornweave, Cinderforged, Rimebound) with rolled stats and rarity. Wear 2 or 4 pieces of a set for bonuses that change how combat plays. Equipped gear recolours your hero.
+- **Hero sheet:** rename your hero, see stats, set bonuses, equipment and the gear bag (press *Hero* in the top bar).
 - Saves automatically every 10 seconds and on exit. Press F11 for fullscreen.
 
 | | |
@@ -32,7 +33,7 @@ fights while you're away, in chunky, hand-painted-style 3D scenes.
 
 See [GAME_DESIGN.md](GAME_DESIGN.md) for the roadmap.
 
-![Hero sheet](docs/screenshots/hero.png)
+![Hero sheet with gear](docs/screenshots/gear.png)
 
 ## Project layout
 

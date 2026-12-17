@@ -41,7 +41,27 @@ consistent with this file, and update it when a decision changes.
    - Trophies are kept forever and never sold; losing a fight drops back one wave.
    - Adding a zone: a row in `Game.COMBAT_ZONES`, an enemy kind in `enemy.gd`,
      and a scenery script extending `zones/arena.gd`.
-2. **Gear sets.** Equipping 2 or 4 pieces of one set unlocks a special effect.
+2. **Gear sets** — *done (preview 4)*. Every combat zone drops pieces of its
+   own 8-piece set (one per slot). Wearing 2 or 4 pieces unlocks bonuses.
+
+   | Set | Zone | Leans to | 2 pieces | 4 pieces |
+   | --- | --- | --- | --- | --- |
+   | Gravewarden | Hollowfang Crypt | health | +10% maximum health | Frost Nova every 3rd cast (was 4th) |
+   | Thornweave | Thornwild Hollow | health | Double health regeneration | Thorns: attackers take 30% of their damage |
+   | Cinderforged | Emberfall Caldera | spell power | +15% spell power | Firebolts splash 40% onto nearby foes |
+   | Rimebound | Frostveil Peaks | crit | +8% critical strike | Starcaller's Wrath every 5th cast (was 7th) |
+
+   - Drops: 8% per normal kill (doubled during a Starfall Surge), always from a
+     mini boss. Item level = the zone's effective wave.
+   - Rarity: Common, Uncommon (x1.3 stats), Rare (x1.7), Epic (x2.2). Bosses
+     roll Uncommon or better.
+   - Stats: spell power, health, crit and haste (faster casting). Each set
+     favours its own stat; weapons lean to spell power, trinkets to haste.
+   - Equipped pieces recolour the hero's armour and the staff's glow and bolts.
+   - Hero sheet: set bonus tracker, a 60-slot gear bag (click to equip,
+     ▲ marks upgrades), *Equip best* (prefers completing set bonuses) and
+     *Sell spare gear*. A full bag auto-sells its weakest piece.
+   - Offline combat finds gear too (up to 10 pieces per absence).
 
 ### 2. Depth
 1. **Party of companions.** A tank, a healer and a damage dealer who fight
@@ -58,12 +78,13 @@ consistent with this file, and update it when a decision changes.
 ### 4. Long game
 1. **Rebirth.** Reset levels in exchange for a permanent bonus currency.
 
-## Current state (preview 1)
+## Current state (preview 4)
 
 - Skills: Woodcutting (Elderwood Grove), Mining (Cinderdeep Mine),
   Fishing (Mirrorlake Shore), Combat (Hollowfang Crypt).
 - Combat: four zones (see Zone progression), a mini boss every 5th wave; spells are
   Firebolt, Frost Nova (every 4th cast) and Starcaller's Wrath (every 7th).
 - World event: Starfall Surge every 5 minutes for 60 seconds (2x XP and loot).
+- Gear: four 8-piece sets with 2- and 4-piece bonuses (see Gear sets).
 - Offline progress up to 8 hours; autosave every 10 seconds.
 - Crafting skills (Smithing, Cooking, Enchanting) are placeholders.

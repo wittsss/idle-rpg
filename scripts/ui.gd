@@ -18,6 +18,7 @@ var adv_label: Label
 var gold_label: Label
 var hero_label: Label
 var hero_sheet: PanelContainer
+var hero_btn: Button
 var total_label: Label
 var event_panel: PanelContainer
 var event_label: Label
@@ -158,7 +159,7 @@ func _build_top() -> void:
 	hero_label = _label("", 17, TEXT, true)
 	hero_label.size_flags_vertical = SIZE_SHRINK_CENTER
 	hb.add_child(hero_label)
-	var hero_btn := Button.new()
+	hero_btn = Button.new()
 	hero_btn.text = "Hero"
 	hero_btn.custom_minimum_size = Vector2(80, 0)
 	hero_btn.pressed.connect(toggle_hero_sheet)
@@ -384,6 +385,12 @@ func toggle_hero_sheet() -> void:
 
 
 func refresh() -> void:
+	var ups := 0
+	for it in Game.gear_bag:
+		if Game.is_upgrade(it):
+			ups += 1
+	hero_btn.text = "Hero  (%d upgrade%s)" % [ups, "" if ups == 1 else "s"] if ups > 0 else "Hero"
+	hero_btn.add_theme_color_override("font_color", Color(0.55, 1.0, 0.5) if ups > 0 else TEXT)
 	hero_label.text = "%s  ·  Combat Lv %d" % [Game.hero_name, Game.level("combat")]
 	gold_label.text = "%d gold" % Game.gold
 	total_label.text = "Total level %d" % Game.total_level()

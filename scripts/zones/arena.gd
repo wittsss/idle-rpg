@@ -140,15 +140,21 @@ func _nearest():
 
 
 func _roll_damage(mult: float) -> Array:
-	var crit := randf() < Game.CRIT_CHANCE
+	var crit := randf() < Game.crit_chance()
 	var d := Game.hero_damage() * mult * randf_range(0.85, 1.15) * (2.0 if crit else 1.0)
 	return [d, crit]
 
 
-func _hit(e, mult: float, color: Color) -> void:
+func _hit(e, mult: float, color: Color, splash: bool = false) -> void:
 	if not is_instance_valid(e) or e.dead:
 		return
 	var r := _roll_damage(mult)
+	if splash and Game.fire_splash() > 0.0:
+		var p: Vector3 = e.global_position
+		Fx.burst(self, p + Vector3(0, 0.8, 0), Color(1.0, 0.5, 0.15), 16, 4.0, 0.06, 0.5, -4.0)
+		for o in enemies.duplicate():
+			if o != e and is_instance_valid(o) and not o.dead and o.global_position.distance_to(p) < 3.0:
+				_hit(o, mult * Game.fire_splash(), Color(1.0, 0.6, 0.3))
 	e.take_damage(r[0])
 	var txt := str(int(r[0])) + ("!" if r[1] else "")
 	main.ui.floating(e.global_position + Vector3(0, e.bar_h + 0.3, 0), txt, color, 30 if r[1] else 22)
@@ -166,10 +172,15 @@ func _on_kill(e) -> void:
 		var n := 3 if e.boss else 1
 		Game.add_item(info.loot, n)
 		main.ui.floating(e.global_position + Vector3(0, 2.6, 0), "+%d %s" % [n, info.loot], Color(1.0, 0.75, 0.45), 18)
+	var it := Game.try_gear_drop(zone_id, ew, e.boss)
+	if not it.is_empty():
+		var c := Game.rarity_color(it)
+		main.ui.floating(e.global_position + Vector3(0, 3.0, 0), Game.item_name(it), c, 22 if int(it.rarity) >= 2 else 18)
+		Fx.burst(self, e.global_position + Vector3(0, 0.6, 0), c, 24 + int(it.rarity) * 12, 3.5, 0.06, 0.9, -3.0)
 	if e.boss:
 		Game.log_msg.emit("[color=#ff8a6a]%s falls! +%d gold, 3 %s.[/color]" % [info.boss, g, info.loot])
 		if Game.award_trophy(zone_id):
-			main.ui.floating(e.global_position + Vector3(0, 3.4, 0), "TROPHY: %s" % info.drop, Color(1.0, 0.85, 0.4), 32)
+			main.ui.floating(e.global_position + Vector3(0, 3.8, 0), "TROPHY: %s" % info.drop, Color(1.0, 0.85, 0.4), 32)
 			Fx.burst(self, e.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.3), 80, 7.0, 0.09, 1.5, 1.5)
 
 
@@ -180,14 +191,14 @@ func _cast() -> void:
 	cast_count += 1
 	main.hero.cast_pulse()
 	var orb: Vector3 = main.hero.staff_orb.global_position
-	if cast_count % 7 == 0:
+	if cast_count % Game.wrath_every() == 0:
 		main.ui.floating(main.hero.global_position + Vector3(0, 2.8, 0), "Starcaller's Wrath", Color(0.7, 0.85, 1.0), 20)
 		var spot: Vector3 = target.global_position
 		Fx.meteor(self, spot, Color(0.55, 0.75, 1.0), func():
 			for e in enemies.duplicate():
 				if is_instance_valid(e) and e.global_position.distance_to(spot) < 3.5:
 					_hit(e, 2.2, Color(0.7, 0.85, 1.0)))
-	elif cast_count % 4 == 0:
+	elif cast_count % Game.nova_every() == 0:
 		main.ui.floating(main.hero.global_position + Vector3(0, 2.8, 0), "Frost Nova", Color(0.6, 0.9, 1.0), 20)
 		Fx.nova(self, main.hero.global_position, Color(0.5, 0.85, 1.0), 8.0)
 		for e in enemies.duplicate():
@@ -196,8 +207,8 @@ func _cast() -> void:
 				_hit(e, 0.6, Color(0.6, 0.9, 1.0))
 	else:
 		var dist: float = orb.distance_to(target.global_position)
-		Fx.bolt(self, orb, target, Color(1.0, 0.5, 0.15), clampf(dist / 16.0, 0.25, 1.0), func():
-			_hit(target, 1.0, Color(1.0, 0.85, 0.4)))
+		Fx.bolt(self, orb, target, Game.spell_color(), clampf(dist / 16.0, 0.25, 1.0), func():
+			_hit(target, 1.0, Color(1.0, 0.85, 0.4), true))
 
 
 func enemy_hits_hero(e) -> void:
@@ -205,6 +216,12 @@ func enemy_hits_hero(e) -> void:
 		return
 	hero_hp -= e.damage
 	main.hero.hit()
+	if Game.thorns() > 0.0 and not e.dead:
+		var back: float = e.damage * Game.thorns()
+		e.take_damage(back)
+		main.ui.floating(e.global_position + Vector3(0, e.bar_h + 0.3, 0), str(int(back)), Color(0.55, 1.0, 0.45), 18)
+		if e.dead:
+			_on_kill(e)
 	main.ui.floating(main.hero.global_position + Vector3(0.5, 2.3, 0), "-%d" % int(e.damage), Color(1.0, 0.3, 0.25), 20)
 	Fx.burst(self, main.hero.global_position + Vector3(0, 1.2, -0.3), Color(1.0, 0.25, 0.2), 10, 2.5, 0.05, 0.4, -6.0)
 	if hero_hp <= 0.0:
@@ -243,7 +260,7 @@ func _process(delta: float) -> void:
 			_start_wave()
 		return
 
-	hero_hp = minf(Game.hero_max_hp(), hero_hp + delta * 3.0)
+	hero_hp = minf(Game.hero_max_hp(), hero_hp + delta * Game.regen())
 	if spawn_left > 0:
 		spawn_cd -= delta
 		if spawn_cd <= 0.0:
@@ -257,7 +274,7 @@ func _process(delta: float) -> void:
 	cast_cd -= delta
 	if cast_cd <= 0.0 and not enemies.is_empty():
 		_cast()
-		cast_cd = 1.0
+		cast_cd = Game.cast_interval()
 
 	var tgt = _nearest()
 	if tgt:

@@ -139,6 +139,7 @@ func _process(delta: float) -> void:
 			if _shot_path.ends_with(".png"):
 				img.save_png(_shot_path)
 			print("TEST trophies=", Game.trophies, " waves=", Game.waves, " unlocked_thornwild=", Game.zone_unlocked("thornwild"))
+			print("TEST gear_bag=", Game.gear_bag.size(), " equipped=", Game.gear.size(), " hp=", int(Game.hero_max_hp()), " dmg=", int(Game.hero_damage()))
 			_shot_path = ""
 			get_tree().quit()
 
