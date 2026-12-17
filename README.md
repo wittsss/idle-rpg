@@ -12,7 +12,7 @@ fights while you're away, in chunky, hand-painted-style 3D scenes.
 | Woodcutting | Elderwood Grove | Chop an ancient elderwood in a golden forest clearing |
 | Mining | Cinderdeep Mine | Break glowing emberstone at a quarry at dusk |
 | Fishing | Mirrorlake Shore | Fish from a dock on a mountain lake |
-| Combat | Hollowfang Crypt | Hold a rune circle against waves of gloomlings with fireballs, Frost Nova and Starcaller's Wrath; a boss every 5th wave |
+| Combat | 4 zones: Hollowfang Crypt, Thornwild Hollow, Emberfall Caldera, Frostveil Peaks | Hold a rune circle against waves of each zone's creatures with fireballs, Frost Nova and Starcaller's Wrath. Every 5th wave brings a mini boss whose trophy unlocks the next zone |
 
 - **World event:** a *Starfall Surge* every 5 minutes (first one 45s in): 60 seconds of double XP, double loot and falling stars that also hit enemies.
 - **Offline progress:** close the game and your hero keeps working, up to 8 hours.
@@ -24,6 +24,11 @@ fights while you're away, in chunky, hand-painted-style 3D scenes.
 | --- | --- |
 | ![Woodcutting](docs/screenshots/woodcutting.png) | ![Mining](docs/screenshots/mining.png) |
 | ![Fishing](docs/screenshots/fishing.png) | ![Combat](docs/screenshots/combat.png) |
+
+| | |
+| --- | --- |
+| ![Thornwild Hollow](docs/screenshots/combat_thornwild.png) | ![Emberfall Caldera](docs/screenshots/combat_caldera.png) |
+| ![Frostveil Peaks](docs/screenshots/combat_frostveil.png) | |
 
 See [GAME_DESIGN.md](GAME_DESIGN.md) for the roadmap.
 

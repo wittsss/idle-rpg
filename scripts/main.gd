@@ -9,7 +9,10 @@ const ZONES := {
 	"woodcutting": preload("res://scripts/zones/grove.gd"),
 	"mining": preload("res://scripts/zones/mine.gd"),
 	"fishing": preload("res://scripts/zones/lake.gd"),
-	"combat": preload("res://scripts/zones/crypt.gd"),
+	"combat:crypt": preload("res://scripts/zones/crypt.gd"),
+	"combat:thornwild": preload("res://scripts/zones/thornwild.gd"),
+	"combat:caldera": preload("res://scripts/zones/caldera.gd"),
+	"combat:frostveil": preload("res://scripts/zones/frostveil.gd"),
 }
 
 var world_env: WorldEnvironment
@@ -31,12 +34,22 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--zone="):
-			Game.active = a.get_slice("=", 1)
+			var z := a.get_slice("=", 1)
+			Game.active = z.get_slice(":", 0)
+			if z.contains(":"):
+				Game.combat_zone = z.get_slice(":", 1)
 		elif a.begins_with("--shot="):
 			_shot_path = a.get_slice("=", 1)
+		elif a.begins_with("--wave="):
+			Game.waves[Game.combat_zone] = int(a.get_slice("=", 1))
+		elif a.begins_with("--speed="):
+			Engine.time_scale = float(a.get_slice("=", 1))
 		elif a.begins_with("--wait="):
 			_shot_wait = float(a.get_slice("=", 1))
 	var open_sheet := args.has("--hero")
+	if args.has("--unlock-all"):
+		for zi in Game.COMBAT_ZONES:
+			Game.trophies.append(zi.drop)
 	if args.has("--event"):
 		Game.start_event()
 
@@ -60,7 +73,7 @@ func _ready() -> void:
 	layer.add_child(ui)
 
 	Game.changed.connect(_on_changed)
-	switch_zone(Game.active)
+	switch_zone(Game.activity_key())
 	if open_sheet:
 		ui.toggle_hero_sheet()
 	if args.has("--levelup"):
@@ -68,8 +81,8 @@ func _ready() -> void:
 
 
 func _on_changed() -> void:
-	if Game.active != current:
-		switch_zone(Game.active)
+	if Game.activity_key() != current:
+		switch_zone(Game.activity_key())
 
 
 func switch_zone(skill: String) -> void:
@@ -123,7 +136,9 @@ func _process(delta: float) -> void:
 		_shot_wait -= delta
 		if _shot_wait <= 0.0:
 			var img := get_viewport().get_texture().get_image()
-			img.save_png(_shot_path)
+			if _shot_path.ends_with(".png"):
+				img.save_png(_shot_path)
+			print("TEST trophies=", Game.trophies, " waves=", Game.waves, " unlocked_thornwild=", Game.zone_unlocked("thornwild"))
 			_shot_path = ""
 			get_tree().quit()
 

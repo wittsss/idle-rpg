@@ -7,6 +7,7 @@ signal action_done(skill: String, item: String, amount: int)
 signal level_up(skill: String, level: int)
 signal event_changed(active: bool)
 signal log_msg(text: String)
+signal zone_opened(zone_id: String)
 
 const SAVE_PATH := "user://save.json"
 const MAX_LEVEL := 99
@@ -27,12 +28,33 @@ const SKILLS := {
 		"interval": 0.0, "xp": 0, "color": Color(0.88, 0.32, 0.3), "verb": "Clearing the crypt"},
 }
 
+## Combat zones in unlock order. Beating a zone's mini boss for the first time
+## awards its unique trophy, which unlocks the next zone.
+const COMBAT_ZONES := [
+	{"id": "crypt", "name": "Hollowfang Crypt", "enemy": "gloomling", "foes": "gloomlings",
+		"boss": "Hollowfang Brute", "drop": "Brute's Fang", "loot": "Ember Shard", "tier": 0,
+		"color": Color(0.72, 0.4, 1.0), "blurb": "Cursed catacombs beneath the moor"},
+	{"id": "thornwild", "name": "Thornwild Hollow", "enemy": "bramblekin", "foes": "bramblekin",
+		"boss": "Old Mossback", "drop": "Heartwood Seed", "loot": "Wildheart Petal", "tier": 1,
+		"color": Color(0.5, 0.85, 0.35), "blurb": "An overgrown ruin where the woods fight back"},
+	{"id": "caldera", "name": "Emberfall Caldera", "enemy": "cinderimp", "foes": "cinder imps",
+		"boss": "Magmaw the Molten", "drop": "Molten Core", "loot": "Cinderstone", "tier": 2,
+		"color": Color(1.0, 0.5, 0.18), "blurb": "A smouldering crater of lava and ash"},
+	{"id": "frostveil", "name": "Frostveil Peaks", "enemy": "frostling", "foes": "frostlings",
+		"boss": "Rimeclaw", "drop": "Frozen Crown", "loot": "Rime Crystal", "tier": 3,
+		"color": Color(0.6, 0.88, 1.0), "blurb": "Wind-carved ice high above the clouds"},
+]
+const BOSS_EVERY := 5
+
 const ITEMS := {
 	"Elderwood Log": {"value": 3, "color": Color(0.62, 0.42, 0.24)},
 	"Emberstone Ore": {"value": 5, "color": Color(0.95, 0.5, 0.18)},
 	"Silverfin Trout": {"value": 6, "color": Color(0.7, 0.82, 0.9)},
 	"Ember Shard": {"value": 15, "color": Color(0.95, 0.3, 0.25)},
 	"Stardust": {"value": 20, "color": Color(0.6, 0.8, 1.0)},
+	"Wildheart Petal": {"value": 25, "color": Color(0.95, 0.5, 0.75)},
+	"Cinderstone": {"value": 40, "color": Color(0.75, 0.3, 0.15)},
+	"Rime Crystal": {"value": 60, "color": Color(0.65, 0.9, 1.0)},
 }
 
 var hero_name := "Aldric"
@@ -42,7 +64,9 @@ var inventory := {}
 var gold := 0
 var active := "woodcutting"
 var progress := 0.0
-var wave := 1
+var combat_zone := "crypt"
+var waves := {}
+var trophies := []
 var event_active := false
 var event_timer := 45.0
 var offline_report := {}
@@ -136,6 +160,65 @@ func sell_all() -> void:
 	changed.emit()
 
 
+# --- Zone progression -----------------------------------------------------------
+
+func zone_index(id: String) -> int:
+	for i in COMBAT_ZONES.size():
+		if COMBAT_ZONES[i].id == id:
+			return i
+	return 0
+
+
+func zone_info(id: String) -> Dictionary:
+	return COMBAT_ZONES[zone_index(id)]
+
+
+func zone_unlocked(id: String) -> bool:
+	var i := zone_index(id)
+	return i == 0 or trophies.has(COMBAT_ZONES[i - 1].drop)
+
+
+func zone_wave(id: String) -> int:
+	return int(waves.get(id, 1))
+
+
+func set_zone_wave(id: String, w: int) -> void:
+	waves[id] = maxi(1, w)
+	changed.emit()
+
+
+## Wave number used for enemy strength and rewards: later zones start harder.
+func effective_wave(id: String, w: int = -1) -> int:
+	if w < 0:
+		w = zone_wave(id)
+	return w + int(zone_info(id).tier) * 10
+
+
+func set_combat_zone(id: String) -> void:
+	if not zone_unlocked(id):
+		return
+	combat_zone = id
+	active = "combat"
+	progress = 0.0
+	changed.emit()
+
+
+## Called when a zone's mini boss dies. Returns true the first time.
+func award_trophy(id: String) -> bool:
+	var info := zone_info(id)
+	if trophies.has(info.drop):
+		return false
+	trophies.append(info.drop)
+	log_msg.emit("[color=#f2cf6b]Trophy: %s![/color]" % info.drop)
+	var i := zone_index(id)
+	if i + 1 < COMBAT_ZONES.size():
+		var nxt: Dictionary = COMBAT_ZONES[i + 1]
+		log_msg.emit("[color=#9cff9c]New zone unlocked: %s.[/color]" % nxt.name)
+		zone_opened.emit(nxt.id)
+	changed.emit()
+	return true
+
+
 # --- Combat numbers ------------------------------------------------------------
 
 func hero_max_hp() -> float:
@@ -154,6 +237,10 @@ func hero_damage() -> float:
 
 
 # --- Loop ----------------------------------------------------------------------
+
+func activity_key() -> String:
+	return "combat:" + combat_zone if active == "combat" else active
+
 
 func set_active(skill: String) -> void:
 	if skill == active:
@@ -210,7 +297,7 @@ func save_game() -> void:
 	if not save_enabled:
 		return
 	var data := {"hero_name": hero_name, "gear": gear, "xp": xp, "inventory": inventory, "gold": gold, "active": active,
-		"wave": wave, "event_timer": event_timer if not event_active else EVENT_INTERVAL,
+		"combat_zone": combat_zone, "waves": waves, "trophies": trophies, "event_timer": event_timer if not event_active else EVENT_INTERVAL,
 		"time": Time.get_unix_time_from_system()}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -233,7 +320,16 @@ func load_game() -> void:
 	active = str(data.get("active", "woodcutting"))
 	if not SKILLS.has(active):
 		active = "woodcutting"
-	wave = maxi(1, int(data.get("wave", 1)))
+	var w = data.get("waves", {})
+	for k in w:
+		waves[k] = maxi(1, int(w[k]))
+	if data.has("wave") and not waves.has("crypt"):
+		waves["crypt"] = maxi(1, int(data.wave))
+	for tr in data.get("trophies", []):
+		trophies.append(str(tr))
+	combat_zone = str(data.get("combat_zone", "crypt"))
+	if not zone_unlocked(combat_zone):
+		combat_zone = "crypt"
 	event_timer = float(data.get("event_timer", 45.0))
 	var away := clampf(Time.get_unix_time_from_system() - float(data.get("time", 0)), 0.0, OFFLINE_CAP)
 	if away > 30.0:
@@ -245,11 +341,12 @@ func _apply_offline(seconds: float) -> void:
 	var before := level(active)
 	if active == "combat":
 		var kills := int(seconds / 6.0)
-		var g := kills * (3 + wave)
-		var x := kills * (10 + wave * 3)
+		var ew := effective_wave(combat_zone)
+		var g := kills * (3 + ew)
+		var x := kills * (10 + ew * 3)
 		gold += g
 		xp.combat += x
-		report.lines.append("Defeated %d crypt foes" % kills)
+		report.lines.append("Defeated %d %s in %s" % [kills, zone_info(combat_zone).foes, zone_info(combat_zone).name])
 		report.lines.append("+%d gold" % g)
 		report.lines.append("+%d Combat XP" % x)
 	else:

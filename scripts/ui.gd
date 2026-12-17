@@ -13,6 +13,8 @@ const EDGE := Color(0.64, 0.49, 0.25)
 
 var main
 var skill_rows := {}
+var zone_rows := {}
+var adv_label: Label
 var gold_label: Label
 var hero_label: Label
 var hero_sheet: PanelContainer
@@ -46,6 +48,7 @@ func _ready() -> void:
 	Game.level_up.connect(_on_level)
 	Game.action_done.connect(_on_action)
 	Game.log_msg.connect(add_log)
+	Game.zone_opened.connect(_on_zone_opened)
 	hero_sheet = HeroSheet.new()
 	hero_sheet.ui = self
 	hero_sheet.visible = false
@@ -203,20 +206,70 @@ func _build_left() -> void:
 	_header(vb, "GATHERING")
 	for s in ["woodcutting", "mining", "fishing"]:
 		_skill_row(vb, s)
-	_header(vb, "ADVENTURE")
-	_skill_row(vb, "combat")
+	adv_label = _label("ADVENTURE", 13, MUTED)
+	vb.add_child(adv_label)
+	for zi in Game.COMBAT_ZONES:
+		_zone_row(vb, zi)
 	_header(vb, "CRAFTING")
-	for n in ["Smithing", "Cooking", "Enchanting"]:
-		var b := Button.new()
-		b.text = "%s  -  coming soon" % n
-		b.disabled = true
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(0, 34)
-		vb.add_child(b)
+	var b := Button.new()
+	b.text = "Crafting skills  -  coming soon"
+	b.clip_text = true
+	b.disabled = true
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(0, 32)
+	vb.add_child(b)
 	var sp := Control.new()
 	sp.size_flags_vertical = SIZE_EXPAND_FILL
 	vb.add_child(sp)
 	vb.add_child(_label("F11  fullscreen", 12, MUTED))
+
+
+func _zone_row(parent: Control, zi: Dictionary) -> void:
+	var id: String = zi.id
+	var b := Button.new()
+	b.toggle_mode = true
+	b.custom_minimum_size = Vector2(0, 54)
+	b.pressed.connect(func():
+		Game.set_combat_zone(id)
+		refresh())
+	parent.add_child(b)
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 7)
+	b.add_child(m)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	m.add_child(hb)
+	var c: Color = zi.color
+	var icon := PanelContainer.new()
+	icon.custom_minimum_size = Vector2(36, 36)
+	icon.size_flags_vertical = SIZE_SHRINK_CENTER
+	icon.add_theme_stylebox_override("panel", _sb(c.darkened(0.55), c, 2, 6, 0))
+	var il := _label(str(Game.zone_index(id) + 1), 18, c.lightened(0.4), true)
+	il.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	il.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	icon.add_child(il)
+	hb.add_child(icon)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 2)
+	hb.add_child(vb)
+	var row := HBoxContainer.new()
+	vb.add_child(row)
+	var name_l := _label(zi.name, 14, TEXT)
+	name_l.size_flags_horizontal = SIZE_EXPAND_FILL
+	name_l.clip_text = true
+	row.add_child(name_l)
+	var wave_l := _label("", 13, GOLD)
+	row.add_child(wave_l)
+	var sub_l := _label("", 11, MUTED)
+	sub_l.clip_text = true
+	vb.add_child(sub_l)
+	var bar := _bar(c, 4)
+	vb.add_child(bar)
+	_ignore_mouse(m)
+	zone_rows[id] = {"button": b, "wave": wave_l, "sub": sub_l, "bar": bar, "name": name_l, "icon": icon}
 
 
 func _skill_row(parent: Control, skill: String) -> void:
@@ -356,8 +409,37 @@ func refresh() -> void:
 		row.add_child(n)
 		row.add_child(_label("x%d" % Game.inventory[item], 15, GOLD))
 		bag_box.add_child(row)
+	adv_label.text = "ADVENTURE   ·   Combat Lv %d" % Game.level("combat")
+	for id in zone_rows:
+		var zr: Dictionary = zone_rows[id]
+		var zi := Game.zone_info(id)
+		var open := Game.zone_unlocked(id)
+		var w := Game.zone_wave(id)
+		zr.button.disabled = not open
+		zr.button.set_pressed_no_signal(Game.active == "combat" and Game.combat_zone == id)
+		zr.name.add_theme_color_override("font_color", TEXT if open else MUTED)
+		zr.icon.modulate = Color.WHITE if open else Color(0.5, 0.5, 0.5)
+		if open:
+			zr.wave.text = "Wave %d" % w
+			var won: bool = Game.trophies.has(zi.drop)
+			zr.sub.text = ("Trophy: %s" % zi.drop) if won else ("Mini boss: %s" % zi.boss)
+			zr.bar.value = float((w - 1) % Game.BOSS_EVERY) / float(Game.BOSS_EVERY) * 100.0
+		else:
+			var prev: Dictionary = Game.COMBAT_ZONES[Game.zone_index(id) - 1]
+			zr.wave.text = "Locked"
+			zr.sub.text = "Defeat %s" % prev.boss
+			zr.bar.value = 0
+	if not Game.trophies.is_empty():
+		bag_box.add_child(_label("TROPHIES  (kept, never sold)", 12, MUTED))
+		for tr in Game.trophies:
+			var tl := _label("  " + str(tr), 15, GOLD)
+			bag_box.add_child(tl)
 	var info: Dictionary = Game.SKILLS[Game.active]
-	act_title.text = "%s  -  %s" % [info.verb, info.zone]
+	if Game.active == "combat":
+		var zi := Game.zone_info(Game.combat_zone)
+		act_title.text = "Fighting %s  -  %s" % [zi.foes, zi.name]
+	else:
+		act_title.text = "%s  -  %s" % [info.verb, info.zone]
 	act_bar.add_theme_stylebox_override("fill", _sb(info.color, info.color.lightened(0.3), 0, 4, 0))
 	hp_bar.visible = Game.active == "combat"
 
@@ -392,6 +474,12 @@ func _on_action(skill: String, item: String, amount: int) -> void:
 		var info: Dictionary = Game.ITEMS.get(item, {"color": TEXT})
 		floating(main.zone.target_pos + Vector3(0, 2.0, 0), "+%d %s" % [amount, item], info.color.lightened(0.35), 20)
 		floating(main.hero.global_position + Vector3(0, 2.6, 0), "+%d xp" % (Game.SKILLS[skill].xp * (2 if Game.event_active else 1)), Color(0.75, 0.9, 1.0), 16)
+
+
+func _on_zone_opened(id: String) -> void:
+	if main and main.hero:
+		floating(main.hero.global_position + Vector3(0, 4.2, 0), "NEW ZONE UNLOCKED: %s" % Game.zone_info(id).name, Color(0.6, 1.0, 0.6), 30)
+	refresh()
 
 
 func _on_level(skill: String, lvl: int) -> void:
@@ -455,7 +543,8 @@ func _process(delta: float) -> void:
 		hp_bar.max_value = Game.hero_max_hp()
 		hp_bar.value = z.hero_hp
 		var lv := Game.level("combat")
-		act_sub.text = "Wave %d  ·  %d / %d foes  ·  Hero %d / %d HP  ·  Combat Lv %d" % [z.wave, z.kills, z.wave_size, int(z.hero_hp), int(Game.hero_max_hp()), lv]
+		var boss_txt: String = ("BOSS WAVE: %s" % z.info.boss) if z.is_boss_wave() else ("boss in %d" % z.waves_to_boss())
+		act_sub.text = "Wave %d (%s)  ·  %d / %d foes  ·  Hero %d / %d HP  ·  Combat Lv %d" % [z.wave, boss_txt, z.kills, z.wave_size, int(z.hero_hp), int(Game.hero_max_hp()), lv]
 		_update_enemy_bars(z)
 	else:
 		act_bar.value = Game.progress * 100.0

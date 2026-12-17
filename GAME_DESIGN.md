@@ -26,8 +26,21 @@ consistent with this file, and update it when a decision changes.
   Legs, Feet, Weapon, Trinket) ready for gear sets.
 
 ### 1. Foundation
-1. **Zone progression.** Each zone has its own enemies, a mini boss and a
-   unique drop that unlocks the next zone.
+1. **Zone progression** — *done (preview 3)*. Each zone has its own enemies,
+   a mini boss on every 5th wave and a unique trophy that unlocks the next zone.
+
+   | # | Zone | Enemies | Mini boss | Trophy (unlocks next) | Loot |
+   | - | --- | --- | --- | --- | --- |
+   | 1 | Hollowfang Crypt | gloomlings | Hollowfang Brute | Brute's Fang | Ember Shard |
+   | 2 | Thornwild Hollow | bramblekin | Old Mossback | Heartwood Seed | Wildheart Petal |
+   | 3 | Emberfall Caldera | cinder imps | Magmaw the Molten | Molten Core | Cinderstone |
+   | 4 | Frostveil Peaks | frostlings | Rimeclaw | Frozen Crown | Rime Crystal |
+
+   - Each zone remembers its own wave. Enemy strength and rewards use
+     `wave + 10 x tier`, so each new zone starts noticeably harder.
+   - Trophies are kept forever and never sold; losing a fight drops back one wave.
+   - Adding a zone: a row in `Game.COMBAT_ZONES`, an enemy kind in `enemy.gd`,
+     and a scenery script extending `zones/arena.gd`.
 2. **Gear sets.** Equipping 2 or 4 pieces of one set unlocks a special effect.
 
 ### 2. Depth
@@ -49,7 +62,7 @@ consistent with this file, and update it when a decision changes.
 
 - Skills: Woodcutting (Elderwood Grove), Mining (Cinderdeep Mine),
   Fishing (Mirrorlake Shore), Combat (Hollowfang Crypt).
-- Combat: endless waves of gloomlings, a boss every 5th wave; spells are
+- Combat: four zones (see Zone progression), a mini boss every 5th wave; spells are
   Firebolt, Frost Nova (every 4th cast) and Starcaller's Wrath (every 7th).
 - World event: Starfall Surge every 5 minutes for 60 seconds (2x XP and loot).
 - Offline progress up to 8 hours; autosave every 10 seconds.
