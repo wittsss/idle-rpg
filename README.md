@@ -42,10 +42,16 @@ See [GAME_DESIGN.md](GAME_DESIGN.md) for the roadmap.
 
 All art is generated in code from simple shapes; there are no external assets.
 
+## Play in the browser
+
+Every push to `main` builds the game and deploys it to GitHub Pages: https://wittsss.github.io/idle-rpg/  
+The Windows build is on the same site: https://wittsss.github.io/idle-rpg/Hearthmoor-windows.zip
+
 ## Building
 
 ```sh
 godot --headless --export-release "Windows Desktop" build/windows/Hearthmoor.exe
+godot --headless --export-release "Web" build/web/index.html
 ```
 
 Screenshots of every zone, rendered headlessly: `tools/shots.sh OUT_DIR [woodcutting mining fishing combat event]`
