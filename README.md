@@ -1,0 +1,45 @@
+# Hearthmoor — an idle chronicle (preview)
+
+An original fantasy idle RPG built in **Godot 4.8**. Your hero trains skills and
+fights while you're away, in chunky, hand-painted-style 3D scenes.
+
+![Combat](docs/screenshots/combat.png)
+
+## What's in this preview
+
+| Activity | Zone | What happens |
+| --- | --- | --- |
+| Woodcutting | Elderwood Grove | Chop an ancient elderwood in a golden forest clearing |
+| Mining | Cinderdeep Mine | Break glowing emberstone at a quarry at dusk |
+| Fishing | Mirrorlake Shore | Fish from a dock on a mountain lake |
+| Combat | Hollowfang Crypt | Hold a rune circle against waves of gloomlings with fireballs, Frost Nova and Starcaller's Wrath; a boss every 5th wave |
+
+- **World event:** a *Starfall Surge* every 5 minutes (first one 45s in): 60 seconds of double XP, double loot and falling stars that also hit enemies.
+- **Offline progress:** close the game and your hero keeps working, up to 8 hours.
+- **Bags and gold:** sell everything you gather.
+- Saves automatically every 10 seconds and on exit. Press F11 for fullscreen.
+
+| | |
+| --- | --- |
+| ![Woodcutting](docs/screenshots/woodcutting.png) | ![Mining](docs/screenshots/mining.png) |
+| ![Fishing](docs/screenshots/fishing.png) | ![Combat](docs/screenshots/combat.png) |
+
+## Project layout
+
+- `scripts/game.gd`: global state (autoload `Game`): skills, XP curve, bags, events, save and offline progress
+- `scripts/main.gd`: camera, sun and zone switching
+- `scripts/ui.gd`: the whole interface, built in code
+- `scripts/hero.gd`, `scripts/enemy.gd`: characters with procedural animation
+- `scripts/zones/*.gd`: one file per activity zone
+- `scripts/art.gd`, `scripts/fx.gd`: shared materials, props and spell effects
+- `shaders/water.gdshader`: lake water
+
+All art is generated in code from simple shapes; there are no external assets.
+
+## Building
+
+```sh
+godot --headless --export-release "Windows Desktop" build/windows/Hearthmoor.exe
+```
+
+Screenshots of every zone, rendered headlessly: `tools/shots.sh OUT_DIR [woodcutting mining fishing combat event]`
