@@ -36,6 +36,7 @@ func _ready() -> void:
 			_shot_path = a.get_slice("=", 1)
 		elif a.begins_with("--wait="):
 			_shot_wait = float(a.get_slice("=", 1))
+	var open_sheet := args.has("--hero")
 	if args.has("--event"):
 		Game.start_event()
 
@@ -60,6 +61,10 @@ func _ready() -> void:
 
 	Game.changed.connect(_on_changed)
 	switch_zone(Game.active)
+	if open_sheet:
+		ui.toggle_hero_sheet()
+	if args.has("--levelup"):
+		get_tree().create_timer(_shot_wait - 0.5).timeout.connect(func(): Game.level_up.emit(Game.active, Game.level(Game.active)))
 
 
 func _on_changed() -> void:

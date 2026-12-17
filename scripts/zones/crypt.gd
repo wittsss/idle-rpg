@@ -181,7 +181,7 @@ func _nearest():
 
 
 func _roll_damage(mult: float) -> Array:
-	var crit := randf() < 0.2
+	var crit := randf() < Game.CRIT_CHANCE
 	var d := Game.hero_damage() * mult * randf_range(0.85, 1.15) * (2.0 if crit else 1.0)
 	return [d, crit]
 
@@ -241,6 +241,7 @@ func enemy_hits_hero(e) -> void:
 	if down_t > 0.0:
 		return
 	hero_hp -= e.damage
+	main.hero.hit()
 	main.ui.floating(main.hero.global_position + Vector3(0.5, 2.3, 0), "-%d" % int(e.damage), Color(1.0, 0.3, 0.25), 20)
 	Fx.burst(self, main.hero.global_position + Vector3(0, 1.2, -0.3), Color(1.0, 0.25, 0.2), 10, 2.5, 0.05, 0.4, -6.0)
 	if hero_hp <= 0.0:

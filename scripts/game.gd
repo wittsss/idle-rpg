@@ -13,6 +13,8 @@ const MAX_LEVEL := 99
 const OFFLINE_CAP := 8.0 * 3600.0
 const EVENT_INTERVAL := 300.0
 const EVENT_DURATION := 60.0
+const CRIT_CHANCE := 0.2
+const GEAR_SLOTS := ["Head", "Shoulders", "Chest", "Hands", "Legs", "Feet", "Weapon", "Trinket"]
 
 const SKILLS := {
 	"woodcutting": {"name": "Woodcutting", "zone": "Elderwood Grove", "item": "Elderwood Log",
@@ -33,6 +35,8 @@ const ITEMS := {
 	"Stardust": {"value": 20, "color": Color(0.6, 0.8, 1.0)},
 }
 
+var hero_name := "Aldric"
+var gear := {}
 var xp := {}
 var inventory := {}
 var gold := 0
@@ -138,6 +142,13 @@ func hero_max_hp() -> float:
 	return 100.0 + level("combat") * 12.0
 
 
+func set_hero_name(n: String) -> void:
+	n = n.strip_edges()
+	if n != "" and n != hero_name:
+		hero_name = n.substr(0, 20)
+		changed.emit()
+
+
 func hero_damage() -> float:
 	return 9.0 + level("combat") * 2.5
 
@@ -198,7 +209,7 @@ func _process(delta: float) -> void:
 func save_game() -> void:
 	if not save_enabled:
 		return
-	var data := {"xp": xp, "inventory": inventory, "gold": gold, "active": active,
+	var data := {"hero_name": hero_name, "gear": gear, "xp": xp, "inventory": inventory, "gold": gold, "active": active,
 		"wave": wave, "event_timer": event_timer if not event_active else EVENT_INTERVAL,
 		"time": Time.get_unix_time_from_system()}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -217,6 +228,8 @@ func load_game() -> void:
 	for item in data.get("inventory", {}):
 		inventory[item] = int(data.inventory[item])
 	gold = int(data.get("gold", 0))
+	hero_name = str(data.get("hero_name", hero_name))
+	gear = data.get("gear", {})
 	active = str(data.get("active", "woodcutting"))
 	if not SKILLS.has(active):
 		active = "woodcutting"

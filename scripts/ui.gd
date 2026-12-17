@@ -6,12 +6,16 @@ extends Control
 const GOLD := Color(0.98, 0.82, 0.45)
 const TEXT := Color(0.93, 0.88, 0.76)
 const MUTED := Color(0.66, 0.6, 0.5)
+const Fx = preload("res://scripts/fx.gd")
+const HeroSheet = preload("res://scripts/hero_sheet.gd")
 const BG := Color(0.075, 0.058, 0.048, 0.92)
 const EDGE := Color(0.64, 0.49, 0.25)
 
 var main
 var skill_rows := {}
 var gold_label: Label
+var hero_label: Label
+var hero_sheet: PanelContainer
 var total_label: Label
 var event_panel: PanelContainer
 var event_label: Label
@@ -42,6 +46,10 @@ func _ready() -> void:
 	Game.level_up.connect(_on_level)
 	Game.action_done.connect(_on_action)
 	Game.log_msg.connect(add_log)
+	hero_sheet = HeroSheet.new()
+	hero_sheet.ui = self
+	hero_sheet.visible = false
+	add_child(hero_sheet)
 	refresh()
 	add_log("[color=#f2cf6b]Welcome to Hearthmoor.[/color] Pick an activity on the left. Your hero keeps working even while the game is closed.")
 	if not Game.offline_report.is_empty():
@@ -144,6 +152,14 @@ func _build_top() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = SIZE_EXPAND_FILL
 	hb.add_child(sp)
+	hero_label = _label("", 17, TEXT, true)
+	hero_label.size_flags_vertical = SIZE_SHRINK_CENTER
+	hb.add_child(hero_label)
+	var hero_btn := Button.new()
+	hero_btn.text = "Hero"
+	hero_btn.custom_minimum_size = Vector2(80, 0)
+	hero_btn.pressed.connect(toggle_hero_sheet)
+	hb.add_child(hero_btn)
 	gold_label = _label("", 18, GOLD, true)
 	gold_label.size_flags_vertical = SIZE_SHRINK_CENTER
 	hb.add_child(gold_label)
@@ -310,7 +326,12 @@ func _build_right() -> void:
 
 # --- Updates ------------------------------------------------------------------
 
+func toggle_hero_sheet() -> void:
+	hero_sheet.visible = not hero_sheet.visible
+
+
 func refresh() -> void:
+	hero_label.text = "%s  ·  Combat Lv %d" % [Game.hero_name, Game.level("combat")]
 	gold_label.text = "%d gold" % Game.gold
 	total_label.text = "Total level %d" % Game.total_level()
 	for s in skill_rows:
@@ -375,6 +396,10 @@ func _on_action(skill: String, item: String, amount: int) -> void:
 
 func _on_level(skill: String, lvl: int) -> void:
 	if main and main.hero:
+		main.hero.cheer()
+		var hp: Vector3 = main.hero.global_position
+		Fx.burst(main.zone, hp + Vector3(0, 0.3, 0), GOLD, 40, 5.0, 0.07, 1.2, 2.0)
+		Fx.nova(main.zone, hp, Color(0.6, 0.45, 0.15), 1.6, 0.6)
 		floating(main.hero.global_position + Vector3(0, 3.2, 0), "LEVEL UP!  %s %d" % [Game.SKILLS[skill].name, lvl], GOLD, 30)
 
 

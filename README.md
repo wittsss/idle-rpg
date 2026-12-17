@@ -17,6 +17,7 @@ fights while you're away, in chunky, hand-painted-style 3D scenes.
 - **World event:** a *Starfall Surge* every 5 minutes (first one 45s in): 60 seconds of double XP, double loot and falling stars that also hit enemies.
 - **Offline progress:** close the game and your hero keeps working, up to 8 hours.
 - **Bags and gold:** sell everything you gather.
+- **Hero sheet:** rename your hero, see stats and equipment slots (press *Hero* in the top bar).
 - Saves automatically every 10 seconds and on exit. Press F11 for fullscreen.
 
 | | |
@@ -24,11 +25,16 @@ fights while you're away, in chunky, hand-painted-style 3D scenes.
 | ![Woodcutting](docs/screenshots/woodcutting.png) | ![Mining](docs/screenshots/mining.png) |
 | ![Fishing](docs/screenshots/fishing.png) | ![Combat](docs/screenshots/combat.png) |
 
+See [GAME_DESIGN.md](GAME_DESIGN.md) for the roadmap.
+
+![Hero sheet](docs/screenshots/hero.png)
+
 ## Project layout
 
 - `scripts/game.gd`: global state (autoload `Game`): skills, XP curve, bags, events, save and offline progress
 - `scripts/main.gd`: camera, sun and zone switching
 - `scripts/ui.gd`: the whole interface, built in code
+- `scripts/hero_sheet.gd`: hero sheet with 3D portrait and equipment slots
 - `scripts/hero.gd`, `scripts/enemy.gd`: characters with procedural animation
 - `scripts/zones/*.gd`: one file per activity zone
 - `scripts/art.gd`, `scripts/fx.gd`: shared materials, props and spell effects
