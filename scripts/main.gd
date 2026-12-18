@@ -74,6 +74,12 @@ func _ready() -> void:
 
 	Game.changed.connect(_on_changed)
 	switch_zone(Game.activity_key())
+	for a in args:
+		if a.begins_with("--style="):
+			var sp: Node = load("res://scenes/debug/style_preview.gd").new()
+			sp.set("style", a.get_slice("=", 1))
+			sp.set("main", self)
+			add_child(sp)
 	if open_sheet:
 		ui.toggle_hero_sheet()
 	if args.has("--levelup"):
