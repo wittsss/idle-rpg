@@ -12,6 +12,22 @@ consistent with this file, and update it when a decision changes.
 - **Readable and flashy.** Saturated colours, big silhouettes, loud spell effects.
 - **Desktop app.** Godot 4, shipped as a Windows executable.
 
+## Art direction (preview 5)
+
+Classic-MMO feel: heroic human proportions, oversized pauldrons, tabards and
+boots; textures with the lighting painted in (dark cavities, bright edges,
+lit tops); saturated colours; leafy card-canopy trees; textured ground with
+dappled shadows. Designs, names and emblems are our own.
+
+- Hero: Blender script `tools/blender/build_hero.py` builds the mesh and bakes
+  painted textures in Cycles. Unarmoured he wears a tunic, leather and a cape;
+  equipping a slot adds that armour piece, tinted with the set's colours.
+- Textures: `tools/gen_textures.py` paints tileable textures (paint, ground,
+  rock, bark, planks, flagstone, foliage, leaves). `Art.mat(colour, ..., kind)`
+  picks one; zones set `Art.kind` around blocks of building code.
+- Next art steps: enemies and bosses as baked models in the same style, then
+  hand-built props (ruins, gates, mine entrance) and more distinct skies.
+
 ## Roadmap (in order)
 
 ### 0. Hero character — *done (preview 2)*

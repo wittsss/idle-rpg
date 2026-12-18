@@ -60,6 +60,7 @@ func build() -> void:
 	add_child(water)
 
 	# Dock
+	Art.kind = "planks"
 	var start_z := 1.5
 	var end_z := -6.0
 	var i := 0
@@ -91,6 +92,7 @@ func build() -> void:
 	Art.part(boat, Art.box(0.9, 0.1, 2.3), Color(0.3, 0.2, 0.12), Vector3(0, 0.22, 0))
 	Art.part(boat, Art.box(1.1, 0.08, 0.3), Color(0.6, 0.42, 0.25), Vector3(0, 0.25, 0.2))
 	Art.part(boat, Art.cone(0.55, 0.6, 4), Color(0.5, 0.32, 0.2), Vector3(0, 0.05, -1.5), Vector3(-PI / 2, PI / 4, 0), Vector3(1, 1, 0.6))
+	Art.kind = "paint"
 
 	# Reeds and lily pads
 	var xf := []

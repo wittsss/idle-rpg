@@ -5,6 +5,18 @@ extends RefCounted
 
 static var _noise_tex: NoiseTexture2D
 static var _mats := {}
+static var _tex := {}
+## Texture kind used by part() when it is given a plain colour; zones set it
+## around a block of building code (e.g. "planks" for a dock) and reset it.
+static var kind := "paint"
+
+
+## Hand-painted tileable textures made by tools/gen_textures.py:
+## paint, ground, rock, bark, planks, flagstone, foliage, leaves.
+static func tex(kind: String) -> Texture2D:
+	if not _tex.has(kind):
+		_tex[kind] = load("res://assets/textures/%s.png" % kind)
+	return _tex[kind]
 
 
 static func noise_tex() -> NoiseTexture2D:
@@ -27,16 +39,18 @@ static func noise_tex() -> NoiseTexture2D:
 
 
 ## Painted, slightly mottled material (the core of the hand-painted look).
-static func mat(c: Color, rough: float = 0.9, glow: float = 0.0) -> StandardMaterial3D:
-	var key := "%s_%.2f_%.2f" % [c.to_html(), rough, glow]
+static func mat(c: Color, rough: float = 0.9, glow: float = 0.0, kind: String = "paint") -> StandardMaterial3D:
+	var key := "%s_%.2f_%.2f_%s" % [c.to_html(), rough, glow, kind]
 	if _mats.has(key):
 		return _mats[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
-	m.albedo_texture = noise_tex()
+	m.albedo_texture = tex(kind)
 	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(0.7, 0.7, 0.7)
+	var sc := {"paint": 0.45, "rock": 0.28, "bark": 0.6, "planks": 0.35, "flagstone": 0.2, "foliage": 0.5, "ground": 0.25}
+	m.uv1_scale = Vector3.ONE * float(sc.get(kind, 0.45))
 	m.roughness = rough
+	m.metallic_specular = 0.25
 	if glow > 0.0:
 		m.emission_enabled = true
 		m.emission = c
@@ -46,17 +60,18 @@ static func mat(c: Color, rough: float = 0.9, glow: float = 0.0) -> StandardMate
 
 
 ## Material driven by vertex / instance colours (terrain, scattered foliage).
-static func vc_mat() -> StandardMaterial3D:
-	if _mats.has("vc"):
-		return _mats["vc"]
+static func vc_mat(k: String = "ground") -> StandardMaterial3D:
+	if _mats.has("vc_" + k):
+		return _mats["vc_" + k]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = noise_tex()
+	m.albedo_texture = tex(k)
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3(0.25, 0.25, 0.25)
-	m.roughness = 0.95
-	_mats["vc"] = m
+	m.uv1_scale = Vector3.ONE * (0.15 if k == "ground" else 0.3)
+	m.roughness = 1.0
+	m.metallic_specular = 0.15
+	_mats["vc_" + k] = m
 	return m
 
 
@@ -108,7 +123,7 @@ static func part(parent: Node, mesh: Mesh, c, pos: Vector3 = Vector3.ZERO,
 		rot: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = c if c is Material else mat(c)
+	mi.material_override = c if c is Material else mat(c, 0.9, 0.0, kind)
 	mi.position = pos
 	mi.rotation = rot
 	mi.scale = scl
@@ -135,36 +150,97 @@ static func tree(parent: Node, pos: Vector3, s: float, leaf: Color) -> Node3D:
 	var n := node(parent, pos)
 	n.scale = Vector3.ONE * s
 	n.rotation.y = randf() * TAU
-	var bark := vary(Color(0.42, 0.28, 0.17), 0.04)
-	part(n, cyl(0.22, 0.4, 2.7, 7), bark, Vector3(0, 1.3, 0), Vector3(0, 0, randf_range(-0.07, 0.07)))
+	var bark := mat(vary(Color(0.5, 0.36, 0.24), 0.04), 1.0, 0.0, "bark")
+	part(n, cyl(0.22, 0.42, 2.7, 9), bark, Vector3(0, 1.3, 0), Vector3(0, 0, randf_range(-0.07, 0.07)))
 	for i in 4:
 		var a := i * TAU / 4.0 + randf() * 0.5
-		part(n, cyl(0.05, 0.17, 0.8, 5), bark, Vector3(cos(a) * 0.33, 0.12, sin(a) * 0.33),
+		part(n, cyl(0.05, 0.19, 0.85, 6), bark, Vector3(cos(a) * 0.33, 0.12, sin(a) * 0.33),
 			Vector3(sin(a) * 1.15, 0, -cos(a) * 1.15))
-	var br := randf() * TAU
-	part(n, cyl(0.06, 0.13, 1.3, 5), bark, Vector3(cos(br) * 0.35, 2.3, sin(br) * 0.35),
-		Vector3(sin(br) * 0.8, 0, -cos(br) * 0.8))
+	for i in 2:
+		var br := randf() * TAU
+		part(n, cyl(0.05, 0.13, 1.4, 6), bark, Vector3(cos(br) * 0.35, 2.2 + i * 0.4, sin(br) * 0.35),
+			Vector3(sin(br) * 0.85, 0, -cos(br) * 0.85))
+	var blobs := []
 	for i in 6:
 		var o := Vector3(randf_range(-0.95, 0.95), randf_range(2.8, 3.9), randf_range(-0.95, 0.95))
 		if i == 0:
 			o = Vector3(0, 3.6, 0)
-		var r := randf_range(1.0, 1.4)
-		part(n, ball(r, 9, 6), vary(leaf, 0.07), o, Vector3(randf(), randf(), randf()), Vector3(1, 0.82, 1))
+		blobs.append([o, randf_range(1.0, 1.4)])
+	canopy(n, blobs, leaf, Vector3(0, 3.3, 0))
 	return n
+
+
+## Leafy crown: dark painted cores wrapped in alpha-cut leaf cards, built as a
+## single mesh. Card normals point away from the crown centre so the whole
+## canopy shades like one soft volume.
+static func canopy(n: Node3D, blobs: Array, leaf: Color, center: Vector3, cards_per: int = 9) -> void:
+	for b in blobs:
+		part(n, ball(b[1] * 0.82, 10, 7), mat(vary(leaf.darkened(0.25), 0.05), 1.0, 0.0, "foliage"), b[0],
+			Vector3(randf(), randf(), randf()), Vector3(1, 0.85, 1))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in blobs:
+		var o: Vector3 = b[0]
+		var r: float = b[1]
+		for k in cards_per:
+			var dir := Vector3(randf_range(-1, 1), randf_range(-0.5, 1), randf_range(-1, 1)).normalized()
+			var p := o + dir * r * randf_range(0.55, 0.85)
+			var basis := Basis.from_euler(Vector3(randf_range(-0.7, 0.7), randf() * TAU, randf_range(-0.5, 0.5)))
+			var h := r * randf_range(0.7, 0.95)
+			var nrm := ((p - center).normalized() + Vector3.UP * 0.4).normalized()
+			var col := vary(Color.WHITE, 0.08)
+			var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+			var vs := []
+			for c in corners:
+				vs.append(p + basis.x * c.x * h + basis.y * c.y * h)
+			for idx in [0, 1, 2, 0, 2, 3]:
+				var c: Vector2 = corners[idx]
+				st.set_color(col)
+				st.set_normal(nrm)
+				st.set_uv(Vector2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5))
+				st.add_vertex(vs[idx])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = leaf_mat(leaf)
+	n.add_child(mi)
+
+
+static func leaf_mat(c: Color) -> StandardMaterial3D:
+	var key := "leaf_" + c.to_html()
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex("leaves")
+	m.albedo_color = c.lightened(0.15)
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	m.roughness = 1.0
+	m.metallic_specular = 0.1
+	_mats[key] = m
+	return m
 
 
 static func pine(parent: Node, pos: Vector3, s: float, leaf: Color) -> Node3D:
 	var n := node(parent, pos)
 	n.scale = Vector3.ONE * s
-	part(n, cyl(0.14, 0.24, 1.6, 6), Color(0.36, 0.24, 0.15), Vector3(0, 0.8, 0))
+	n.rotation.y = randf() * TAU
+	part(n, cyl(0.14, 0.26, 1.6, 7), mat(Color(0.46, 0.33, 0.22), 1.0, 0.0, "bark"), Vector3(0, 0.8, 0))
 	for i in 4:
 		var r := 1.6 - i * 0.33
-		part(n, cone(r, 1.6, 7), vary(leaf, 0.05), Vector3(0, 1.6 + i * 0.85, 0), Vector3(0, randf() * TAU, 0))
+		var tier := part(n, cone(r, 1.6, 9), mat(vary(leaf, 0.05), 1.0, 0.0, "foliage"), Vector3(0, 1.6 + i * 0.85, 0),
+			Vector3(0, randf() * TAU, 0))
+		tier.scale = Vector3(1, 1, 1)
+		# drooping lower rim of each tier
+		part(n, cyl(r * 0.92, r * 1.04, 0.18, 9), mat(vary(leaf.darkened(0.15), 0.05), 1.0, 0.0, "foliage"),
+			Vector3(0, 1.6 + i * 0.85 - 0.75, 0), Vector3(0, randf() * TAU, 0))
 	return n
 
 
 static func rock(parent: Node, pos: Vector3, s: float, c: Color) -> MeshInstance3D:
-	var r := part(parent, ball(1.0, 6, 4), vary(c, 0.04), pos,
+	var r := part(parent, ball(1.0, 7, 5), mat(vary(c, 0.04), 1.0, 0.0, "rock"), pos,
 		Vector3(randf() * 0.5, randf() * TAU, randf() * 0.5),
 		Vector3(s * randf_range(0.85, 1.3), s * randf_range(0.55, 0.9), s * randf_range(0.85, 1.3)))
 	r.position.y -= s * 0.15
@@ -182,7 +258,7 @@ static func mushroom(parent: Node, pos: Vector3, s: float) -> void:
 
 
 ## Many small copies of one mesh in a single draw call.
-static func scatter(parent: Node, mesh: Mesh, xforms: Array, colors: Array) -> MultiMeshInstance3D:
+static func scatter(parent: Node, mesh: Mesh, xforms: Array, colors: Array, k: String = "ground") -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -193,7 +269,7 @@ static func scatter(parent: Node, mesh: Mesh, xforms: Array, colors: Array) -> M
 		mm.set_instance_color(i, colors[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = vc_mat()
+	mmi.material_override = vc_mat(k)
 	parent.add_child(mmi)
 	return mmi
 
@@ -220,7 +296,8 @@ static func terrain(zone: Node3D, size: float, res: int, col_fn: Callable) -> Me
 		cols.append(row)
 	for i in res:
 		for j in res:
-			var quad := [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]
+			# Clockwise seen from above (Godot front faces), so the ground faces up.
+			var quad := [[i, j], [i + 1, j + 1], [i, j + 1], [i, j], [i + 1, j], [i + 1, j + 1]]
 			for q in quad:
 				st.set_color(cols[q[0]][q[1]])
 				st.add_vertex(pts[q[0]][q[1]])
@@ -260,7 +337,13 @@ static func _common(e: Environment, fog: Color, fog_density: float) -> void:
 	e.glow_hdr_threshold = 1.0
 	e.fog_enabled = true
 	e.fog_light_color = fog
-	e.fog_density = fog_density
+	# Depth fog that starts well past the hero: distant scenery fades into
+	# the zone's haze while the foreground keeps its full painted colour.
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_density = clampf(fog_density * 70.0, 0.25, 0.9)
+	e.fog_depth_begin = 18.0
+	e.fog_depth_end = 110.0
+	e.fog_depth_curve = 1.3
 	e.fog_sky_affect = 0.15
 	e.ssao_enabled = true
 	e.ssao_radius = 1.2

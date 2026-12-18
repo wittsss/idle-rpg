@@ -36,9 +36,10 @@ func build_scenery() -> void:
 		var p := hero_pos + Vector3(cos(a) * r, 0.02, sin(a) * r)
 		xf.append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(randf_range(0.6, 1.1), 1, randf_range(0.6, 1.1))), p))
 		cols.append(Color(0.45, 0.45, 0.4).lerp(Color(0.38, 0.45, 0.32), randf()))
-	Art.scatter(self, Art.box(0.9, 0.06, 0.9), xf, cols)
+	Art.scatter(self, Art.box(0.9, 0.06, 0.9), xf, cols, "flagstone")
 
 	# Mossy ruin gate where the bramblekin emerge
+	Art.kind = "rock"
 	var g := spawn_point + Vector3(0, 0, -2.0)
 	for s in [-1, 1]:
 		Art.part(self, Art.cyl(0.7, 0.8, 5.5 if s < 0 else 3.6, 8), Color(0.5, 0.5, 0.45), g + Vector3(s * 3.6, (5.5 if s < 0 else 3.6) * 0.5, 0))
@@ -47,6 +48,7 @@ func build_scenery() -> void:
 	Art.part(self, Art.box(5.2, 5.0, 0.2), Art.glow_mat(Color(0.3, 0.7, 0.25, 0.45), 1.2, true), g + Vector3(0, 2.6, -0.2))
 	fire_light(g + Vector3(0, 2.5, 1.5), Color(0.4, 1.0, 0.4), 3.0, 12.0)
 
+	Art.kind = "paint"
 	# Giant twisted trees, bramble thickets, glowing mushrooms
 	var leaves := [Color(0.18, 0.36, 0.16), Color(0.24, 0.42, 0.18), Color(0.3, 0.38, 0.14)]
 	for i in 55:

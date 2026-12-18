@@ -32,6 +32,7 @@ func _brazier(p: Vector3, c: Color) -> void:
 
 
 func _pillar(p: Vector3, broken: bool) -> void:
+	Art.kind = "rock"
 	var stone := Art.vary(Color(0.42, 0.4, 0.44), 0.04)
 	var h := randf_range(2.0, 3.5) if broken else 7.0
 	Art.part(self, Art.box(1.5, 0.5, 1.5), stone.darkened(0.15), p + Vector3(0, 0.25, 0))
@@ -41,6 +42,7 @@ func _pillar(p: Vector3, broken: bool) -> void:
 			Art.rock(self, p + Vector3(randf_range(-1.6, 1.6), 0.1, randf_range(-1.6, 1.6)), randf_range(0.25, 0.5), stone)
 	else:
 		Art.part(self, Art.box(1.4, 0.45, 1.4), stone.darkened(0.1), p + Vector3(0, 0.5 + h, 0))
+	Art.kind = "paint"
 
 
 func build_scenery() -> void:
@@ -52,10 +54,11 @@ func build_scenery() -> void:
 			var p := Vector3(ix * 2.0, -0.2 + randf_range(-0.04, 0.04), iz * 2.0)
 			xf.append(Transform3D(Basis.from_euler(Vector3(randf_range(-0.02, 0.02), 0, randf_range(-0.02, 0.02))), p))
 			cols.append(Color(0.34, 0.32, 0.36).lerp(Color(0.46, 0.43, 0.44), randf()))
-	Art.scatter(self, Art.box(1.92, 0.4, 1.92), xf, cols)
+	Art.scatter(self, Art.box(1.92, 0.4, 1.92), xf, cols, "flagstone")
 	Art.part(self, Art.box(60, 0.2, 60), Color(0.12, 0.1, 0.14), Vector3(0, -0.45, 0))
 
 	# Walls
+	Art.kind = "rock"
 	for side in [-1, 1]:
 		for iz in range(-13, 6):
 			var blk := Vector3(side * 15.2, 2.5, iz * 2.0)
@@ -79,6 +82,7 @@ func build_scenery() -> void:
 	gl.position = Vector3(0, 3, -23)
 	add_child(gl)
 
+	Art.kind = "paint"
 	# Pillars, braziers, bones
 	for z in [-20.0, -13.0, -6.0, 1.0, 7.0]:
 		for x in [-10.0, 10.0]:

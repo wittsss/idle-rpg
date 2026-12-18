@@ -100,6 +100,7 @@ func build() -> void:
 	Art.part(self, Art.box(3.8, 0.35, 0.45), Color(0.45, 0.3, 0.17), ent + Vector3(0, 3.4, 0.9))
 	Art.part(self, Art.box(0.4, 0.5, 0.06), Color(0.8, 0.7, 0.5), ent + Vector3(0, 3.4, 1.15))
 	# Rails and a cart
+	Art.kind = "planks"
 	var dir := (ground(Vector3(-2.2, 0, 1.5)) - ent).normalized()
 	var length := ent.distance_to(ground(Vector3(-2.2, 0, 1.5)))
 	var yaw := atan2(dir.x, dir.z)
@@ -122,6 +123,7 @@ func build() -> void:
 	for i in 6:
 		Art.part(cart, Art.ball(0.18, 6, 4), Art.mat(Color(1.0, 0.5, 0.15), 0.4, 1.8), Vector3(randf_range(-0.3, 0.3), 0.32, randf_range(-0.4, 0.4)))
 
+	Art.kind = "paint"
 	_lantern(ground(Vector3(-3.2, 0, -3.0)))
 	_lantern(ground(Vector3(3.5, 0, -4.5)))
 	_lantern(ground(Vector3(-8.5, 0, -5.0)))

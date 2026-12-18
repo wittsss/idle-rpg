@@ -10,20 +10,20 @@ func _init() -> void:
 	noise.frequency = 0.045
 	amp = 1.3
 	sun_color = Color(1.0, 0.86, 0.62)
-	sun_energy = 1.6
+	sun_energy = 1.5
 	sun_rot = Vector3(-36, -55, 0)
 
 
 func make_env() -> Environment:
 	return Art.env(Color(0.26, 0.5, 0.86), Color(0.98, 0.84, 0.62), Color(0.22, 0.28, 0.16),
-		Color(0.85, 0.85, 0.7), 0.0035, 0.85)
+		Color(0.85, 0.85, 0.7), 0.0035, 0.75)
 
 
 func build() -> void:
 	seed(101)
 	add_child(Art.terrain(self, 150.0, 110, func(p: Vector3) -> Color:
 		var n := noise.get_noise_2d(p.x * 2.5, p.z * 2.5) * 0.5 + 0.5
-		var c := Color(0.3, 0.5, 0.16).lerp(Color(0.52, 0.62, 0.2), n)
+		var c := Color(0.22, 0.42, 0.1).lerp(Color(0.44, 0.56, 0.14), n)
 		var path := absf(p.x + 1.5 - sin(p.z * 0.12) * 2.5)
 		if path < 1.8 and p.z > 1.0:
 			c = c.lerp(Color(0.58, 0.44, 0.27), 0.85 * (1.0 - path / 1.8))
@@ -52,6 +52,7 @@ func build() -> void:
 			Art.mushroom(self, p + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)), randf_range(0.7, 1.4))
 
 	# Woodcutter's camp: log pile, chopping block, stump
+	Art.kind = "bark"
 	var camp := ground(Vector3(-2.6, 0, 0.6))
 	for i in 5:
 		var row := 0 if i < 3 else 1
@@ -67,6 +68,7 @@ func build() -> void:
 	Art.part(self, Art.cyl(0.5, 0.6, 0.6, 9), Color(0.45, 0.3, 0.18), stump + Vector3(0, 0.3, 0))
 	Art.part(self, Art.cyl(0.46, 0.46, 0.02, 9), Color(0.82, 0.68, 0.46), stump + Vector3(0, 0.61, 0))
 
+	Art.kind = "paint"
 	grass(2600, 1.2, 40.0, Color(0.3, 0.52, 0.15), Color(0.55, 0.66, 0.22))
 	flowers(500, 2.0, 30.0, [Color(1, 0.95, 0.85), Color(1.0, 0.82, 0.25), Color(0.75, 0.5, 0.95), Color(0.95, 0.4, 0.35)])
 	Fx.motes(self, Vector3(0, 2.0, -2), Vector3(14, 2.0, 12), Color(1.0, 0.85, 0.4), 70)
